@@ -1994,10 +1994,7 @@ function UI:_BuildWindow(Config, startup)
         local function fitHeaderAccent()
             local scale = math.max(0.05, Main.UIScale.Scale)
             local availableWidth = TitleLabel.AbsoluteSize.X / scale
-            local textWidth = game:GetService("TextService"):GetTextSize(
-                TitleLabel.Text, TitleLabel.TextSize, TitleLabel.Font,
-                Vector2.new(100000, 100000)
-            ).X
+            local textWidth = TitleLabel.TextBounds.X / scale
             HeaderAccent.Size = UDim2.new(0, math.min(textWidth, availableWidth), 0, 2)
             HeaderAccent.Position = UDim2.new(
                 TitleLabel.Position.X.Scale + TitleLabel.Size.X.Scale / 2,
@@ -2007,7 +2004,7 @@ function UI:_BuildWindow(Config, startup)
         end
         TitleLabel:GetPropertyChangedSignal("Text"):Connect(fitHeaderAccent)
         TitleLabel:GetPropertyChangedSignal("TextSize"):Connect(fitHeaderAccent)
-        TitleLabel:GetPropertyChangedSignal("Font"):Connect(fitHeaderAccent)
+        TitleLabel:GetPropertyChangedSignal("TextBounds"):Connect(fitHeaderAccent)
         TitleLabel:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHeaderAccent)
         Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitHeaderAccent)
         fitHeaderAccent()
