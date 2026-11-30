@@ -623,6 +623,55 @@ function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
     return row, card, inner
 end
 
+VexUI.CustomIcons = {
+    ["appearance-button"]="81503992541024",
+    ["arm-reach"]="72311388091006",
+    ["arm-visualizers"]="105556674120597",
+    ["autofarm"]="97817022178383",
+    ["ball-controls"]="82433154818273",
+    ["ball-crasher"]="125768847643621",
+    ["ball-prediction"]="115185341001493",
+    ["ball-reach"]="134987724265093",
+    ["ball-speed-force"]="101853044069760",
+    ["ball-visualizer"]="95998749574342",
+    ["ball-visuals"]="85637416184554",
+    ["cloud-configs"]="79474420456126",
+    ["clumsy"]="118264694894766",
+    ["community-chat"]="100065505404566",
+    ["fflag-notes"]="98472143352013",
+    ["gamepasses"]="136933379975473",
+    ["head-reach"]="107554655996714",
+    ["kill-players"]="117690871480546",
+    ["left-arm-reach"]="106726250868407",
+    ["left-leg-reach"]="134341534994689",
+    ["leg-reach"]="128345555554143",
+    ["leg-visuals"]="122146813153642",
+    ["level-changer"]="133436403009681",
+    ["live-session"]="103772353778141",
+    ["map-options"]="138628119834799",
+    ["misc-options"]="80515459187540",
+    ["moss-head-reach"]="126182016913078",
+    ["ping-spoof"]="129836794540501",
+    ["player"]="127464804147988",
+    ["player-movement"]="128947457338826",
+    ["player-stats"]="107133821871740",
+    ["react"]="139574956618451",
+    ["right-arm-reach"]="135590848561214",
+    ["right-leg-reach"]="125591381542437",
+    ["script-feedback"]="136446399693779",
+    ["settings-button"]="92880728642888",
+    ["skyboxes"]="116100930872679",
+    ["target-time-delay"]="135330848713963",
+    ["ui-alert"]="92372209571604",
+    ["ui-at-sign-demo"]="77449293600164",
+    ["ui-button-control"]="100608863560293",
+    ["ui-circle-dot"]="72743764027753",
+}
+VexUI.CustomIcons["arrow-up-right"] = VexUI.CustomIcons["ui-button-control"]
+VexUI.CustomIcons["circle-dot"] = VexUI.CustomIcons["ui-circle-dot"]
+VexUI.CustomIcons["circle-alert"] = VexUI.CustomIcons["ui-alert"]
+VexUI.CustomIcons["at-sign"] = VexUI.CustomIcons["ui-at-sign-demo"]
+
 local IconsV2
 local function LoadIcons()
     if IconsV2 then return end
@@ -644,10 +693,13 @@ local function LoadIcons()
 end
 
 local function GetIcon(icon)
-    LoadIcons()
-    if typeof(icon) == "string" and icon:find("rbxassetid://") then
+    if typeof(icon) ~= "string" then return "" end
+    local custom = VexUI.CustomIcons[icon]
+    if custom then return "rbxassetid://" .. custom end
+    if icon:find("rbxassetid://", 1, true) then
         return icon
     end
+    LoadIcons()
 
     if icon:find(":") then
         local pack, name = icon:match("([^:]+):(.+)")
@@ -1882,7 +1934,15 @@ function UI:_BuildWindow(Config, startup)
             ThemeID = { BackgroundColor3 = "ElementColor", ImageColor3 = "Muted" },
         }, { VexUI:Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
         })
-        DrawHeaderIcon(button, icon, 14)
+        if VexUI.CustomIcons[icon] then
+            VexUI:Create("ImageLabel", {
+                Parent = button, Image = GetIcon(icon), BackgroundTransparency = 1,
+                Position = UDim2.new(0.5, -8, 0.5, -8), Size = UDim2.fromOffset(16, 16),
+                ZIndex = 202, ThemeID = {ImageColor3 = "Muted"},
+            })
+        else
+            DrawHeaderIcon(button, icon, 14)
+        end
         button.MouseEnter:Connect(function()
             Utility:TweenObject(button, {BackgroundTransparency = 0}, 0.12)
         end)
@@ -5629,7 +5689,7 @@ function UI:_BuildWindow(Config, startup)
             end)
         end
     end
-    HeaderButton("AppearanceButton", "palette", -Window.Size.X.Offset + 16, OpenAppearance).Position = UDim2.new(0, 16, 0, 12)
+    HeaderButton("AppearanceButton", "appearance-button", -Window.Size.X.Offset + 16, OpenAppearance).Position = UDim2.new(0, 16, 0, 12)
     local SettingsButton = VexUI:Create("TextButton", {
         Name = "SettingsButton", Parent = Main,
         Position = UDim2.new(0, 50, 0, 12), Size = UDim2.new(0, 28, 0, 28),
@@ -5637,7 +5697,11 @@ function UI:_BuildWindow(Config, startup)
         BackgroundTransparency = 1, Text = "", ZIndex = 203,
         ThemeID = {BackgroundColor3 = "ElementColor"},
     }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
-    DrawHeaderIcon(SettingsButton, "settings", 16)
+    VexUI:Create("ImageLabel", {
+        Parent = SettingsButton, Image = GetIcon("settings-button"),
+        Position = UDim2.new(0.5, -8, 0.5, -8), Size = UDim2.fromOffset(16, 16),
+        BackgroundTransparency = 1, ZIndex = 204, ThemeID = {ImageColor3 = "Muted"},
+    })
     local settingsPanel, captureConnection
     local textFactor = 1
     local baseText = setmetatable({}, {__mode = "k"})
@@ -5871,16 +5935,6 @@ function UI:_BuildWindow(Config, startup)
         NotifyAction("Discord", ok and "Discord invite copied to clipboard" or "Could not copy Discord invite.")
     end)
     DiscordButton.Position = UDim2.new(0,114,0,12)
-    -- Use the Discord brand glyph from the existing Geist icon spritesheet.
-    local discordIcon = IconsV2.Icon2("logo-discord", "geist")
-    local discordImage = DiscordButton:FindFirstChildOfClass("ImageLabel")
-    if discordIcon and discordImage then
-        discordImage.Image = discordIcon[1]
-        discordImage.ImageRectOffset = discordIcon[2].ImageRectPosition
-        discordImage.ImageRectSize = discordIcon[2].ImageRectSize
-        discordImage.Position = UDim2.new(0.5,-8,0.5,-8)
-        discordImage.Size = UDim2.fromOffset(16,16)
-    end
     TitleLabel.Position = UDim2.new(0,148,0,8)
     TitleLabel.Size = UDim2.new(1,-264,0,36)
 
