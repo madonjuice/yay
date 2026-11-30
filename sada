@@ -183,6 +183,7 @@ VexUI.Translations = {es = {
     ["Spoof 20-35 ms"]="Fingir 20-35 ms", ["Spoof 35-50 ms"]="Fingir 35-50 ms",
     ["Spoof 50-75 ms"]="Fingir 50-75 ms", ["Spoof 75-100 ms"]="Fingir 75-100 ms",
     ["Stop Ping Spoof"]="Detener cambio de ping", ["Leg Reach Enabled"]="Activar alcance de piernas",
+    ["Remove Tackle Reach"]="Quitar alcance al barrerse",
     ["Leg X Reach"]="Alcance X de piernas", ["Leg Y Reach"]="Alcance Y de piernas",
     ["Leg Z Reach"]="Alcance Z de piernas", ["Leg Visualizer"]="Visualizador de piernas",
     ["Reach Delay"]="Retraso del alcance", ["Arm Reach Enabled"]="Activar alcance de brazos",
@@ -280,9 +281,7 @@ VexUI.Translations = {es = {
     ["Configure the player targeting options in this panel."]="Configura aquí las opciones para apuntar a jugadores.",
     ["Choose a skybox preset."]="Elige un ajuste para el cielo.",
     ["Autofarm options."]="Opciones de auto-granja.",
-    ["Enter your language choice"]="Elige tu idioma",
-    ["English"]="English", ["Español"]="Español",
-    ["Start tutorial"]="Iniciar tutorial", ["Skip"]="Omitir", ["Back"]="Atrás",
+    ["Skip"]="Omitir", ["Back"]="Atrás",
     ["Next"]="Siguiente", ["Finish"]="Terminar", ["Welcome"]="Bienvenido",
     ["A quick look at the main tabs. Start the tour or skip it and open the tabs yourself."]="Un vistazo rápido a las pestañas. Inicia el recorrido u omítelo para explorarlas.",
     ["Leg reach and size options."]="Opciones de alcance y tamaño de piernas.",
@@ -994,24 +993,7 @@ end
 -- A themed startup card that follows the main interface palette and spacing.
 function VexUI:StartupLoader(config)
     config = config or {}
-    local selectedLanguage = config.Language == "es" and "es" or config.Language == "en" and "en" or nil
-    local setupDone = false
-    local savedMode, savedTutorial = "emulation", true
-    if not selectedLanguage and type(readfile) == "function" then
-        local ok, saved = pcall(readfile, "AERO_Language.txt")
-        if ok and (saved == "en" or saved == "es") then selectedLanguage = saved end
-    end
-    if type(readfile) == "function" then
-        local ok, saved = pcall(readfile, "AERO_StartupSetup.txt")
-        setupDone = ok and saved == "done"
-        local prefsOk, prefs = pcall(readfile, "AERO_StartupPrefs.txt")
-        if prefsOk and type(prefs) == "string" then
-            local mode, tutorial = prefs:match("^(%w+)|([01])$")
-            if mode == "emulation" or mode == "basic" then savedMode = mode end
-            if tutorial == "0" then savedTutorial = false elseif tutorial == "1" then savedTutorial = true end
-        end
-    end
-    VexUI.Language = selectedLanguage or "en"
+    VexUI.Language = config.Language == "es" and "es" or "en"
     local theme = self.Themes[config.Theme or "Dark"] or self.Themes.Dark
     local function make(class, props, parent)
         local object = Instance.new(class)
@@ -1034,7 +1016,7 @@ function VexUI:StartupLoader(config)
     local card = make("CanvasGroup", {AnchorPoint = Vector2.new(0.5,0.5),
         Position = compact and UDim2.new(0.5,0,0.5,-114) or UDim2.new(0.5,-157,0.5,0),
         Size = UDim2.fromOffset(420,264), BackgroundColor3 = theme.ElementColor,
-        BackgroundTransparency = 0.02, BorderSizePixel = 0, ZIndex = 2, Visible = setupDone}, layout)
+        BackgroundTransparency = 0.02, BorderSizePixel = 0, ZIndex = 2}, layout)
     make("UICorner", {CornerRadius = UDim.new(0,16)}, card)
     make("UIStroke", {Color = theme.Outline, Transparency = 0.22, Thickness = 1}, card)
     make("UIGradient", {Rotation = 90, Color = ColorSequence.new(theme.ElementColor,theme.Background),
@@ -1113,7 +1095,7 @@ function VexUI:StartupLoader(config)
         Position=compact and UDim2.new(0.5,0,0.5,138) or UDim2.new(0.5,217,0.5,0),
         Size=UDim2.fromOffset(compact and 420 or 300,compact and 216 or 264),
         BackgroundColor3=theme.ElementColor, BackgroundTransparency=0.02, BorderSizePixel=0,
-        ZIndex=2, Visible=setupDone}, layout)
+        ZIndex=2}, layout)
     make("UICorner", {CornerRadius=UDim.new(0,16)}, changelogPanel)
     make("UIStroke", {Color=theme.Outline, Transparency=0.22, Thickness=1}, changelogPanel)
     make("UIGradient", {Rotation=90, Color=ColorSequence.new(theme.ElementColor,theme.Background),
@@ -1167,189 +1149,8 @@ function VexUI:StartupLoader(config)
     local accentLine = make("Frame", {Position=UDim2.new(0,24,1,-10), Size=UDim2.new(1,-48,0,2),
         BackgroundColor3=theme.Accent, BackgroundTransparency=0.68, BorderSizePixel=0, ZIndex=4}, card)
     make("UICorner", {CornerRadius=UDim.new(1,0)}, accentLine)
-    local loader = {Screen = screen, Logo = logo, Closed = false,
-        Language = selectedLanguage, LanguageReady = setupDone,
-        SetupMode = savedMode, TutorialChoice = savedTutorial, SetupWasNew = not setupDone}
-    if not setupDone then
-        local wizard = make("Frame", {Name="FirstRunSetup", AnchorPoint=Vector2.new(0.5,0.5),
-            Position=UDim2.fromScale(0.5,0.5), Size=UDim2.fromOffset(420,360),
-            BackgroundColor3=theme.ElementColor, BorderSizePixel=0, ZIndex=10}, screen)
-        local viewportSize = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800,600)
-        local wizardScale = math.min(1,(viewportSize.X-24)/420,(viewportSize.Y-24)/360)
-        local scaleObject = make("UIScale", {Scale=math.clamp(wizardScale,0.62,1)}, wizard)
-        make("UISizeConstraint", {MaxSize=Vector2.new(420,360)}, wizard)
-        make("UICorner", {CornerRadius=UDim.new(0,16)}, wizard)
-        make("UIStroke", {Color=theme.Outline, Transparency=0.2, Thickness=1}, wizard)
-        make("UIGradient", {Rotation=90, Color=ColorSequence.new(theme.ElementColor,theme.Background),
-            Transparency=NumberSequence.new(0.04,0.12)}, wizard)
-        local function copy(en, es) return VexUI.Language == "es" and es or en end
-        local heading = make("TextLabel", {Text="AERO", Position=UDim2.new(0,22,0,18),
-            Size=UDim2.new(1,-44,0,26), BackgroundTransparency=1, Font=Enum.Font.GothamBold,
-            TextSize=19, TextColor3=theme.Text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=11}, wizard)
-        local stepLabel = make("TextLabel", {Text="01 / 03", Position=UDim2.new(1,-94,0,23),
-            Size=UDim2.new(0,72,0,16), BackgroundTransparency=1, Font=Enum.Font.GothamMedium,
-            TextSize=10, TextColor3=theme.Muted or theme.Text, TextXAlignment=Enum.TextXAlignment.Right, ZIndex=11}, wizard)
-        local title = make("TextLabel", {Position=UDim2.new(0,22,0,58), Size=UDim2.new(1,-44,0,28),
-            BackgroundTransparency=1, Font=Enum.Font.GothamSemibold, TextSize=16,
-            TextColor3=theme.Text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=11}, wizard)
-        local subtitle = make("TextLabel", {Position=UDim2.new(0,22,0,89), Size=UDim2.new(1,-44,0,38),
-            BackgroundTransparency=1, Font=Enum.Font.Gotham, TextSize=11,
-            TextColor3=theme.Muted or theme.Text, TextXAlignment=Enum.TextXAlignment.Left,
-            TextYAlignment=Enum.TextYAlignment.Top, TextWrapped=true, ZIndex=11}, wizard)
-        local pages = {}
-        local function page(name)
-            local frame = make("Frame", {Name=name, Position=UDim2.new(0,22,0,137),
-                Size=UDim2.new(1,-44,0,140), BackgroundTransparency=1, Visible=false, ZIndex=11}, wizard)
-            pages[#pages+1] = frame
-            return frame
-        end
-        local languagePage, modePage, tutorialPage = page("LanguagePage"), page("ModePage"), page("TutorialPage")
-        local showLanguageStep = selectedLanguage == nil
-        local languageChoice = selectedLanguage or "en"
-        local modeChoice, tutorialChoice = savedMode, savedTutorial
-        local optionButtons, optionLabels = {}, {}
-        local function option(parent, key, label, description, pos, size)
-            local button = make("TextButton", {Name=key, Text="", Position=pos, Size=size,
-                BackgroundColor3=theme.Background, BackgroundTransparency=0.05,
-                BorderSizePixel=0, AutoButtonColor=false, ZIndex=12}, parent)
-            make("UICorner", {CornerRadius=UDim.new(0,10)}, button)
-            make("UIStroke", {Color=theme.Outline, Transparency=0.35, Thickness=1}, button)
-            local titleLabel = make("TextLabel", {Text=label.en, Position=UDim2.new(0,12,0,10),
-                Size=UDim2.new(1,-24,0,20), BackgroundTransparency=1, Font=Enum.Font.GothamSemibold,
-                TextSize=13, TextColor3=theme.Text, TextXAlignment=Enum.TextXAlignment.Left,
-                TextTruncate=Enum.TextTruncate.AtEnd, ZIndex=13}, button)
-            local detailLabel = make("TextLabel", {Text=description.en, Position=UDim2.new(0,12,0,33),
-                Size=UDim2.new(1,-24,0,26), BackgroundTransparency=1, Font=Enum.Font.Gotham,
-                TextSize=10, TextColor3=theme.Muted or theme.Text, TextXAlignment=Enum.TextXAlignment.Left,
-                TextYAlignment=Enum.TextYAlignment.Top, TextWrapped=true, ZIndex=13}, button)
-            optionButtons[key] = button
-            optionLabels[key] = {Title=titleLabel, Detail=detailLabel, Copy=label, Description=description}
-            return button
-        end
-        local englishButton = option(languagePage,"English", {en="English",es="English"},
-            {en="Use English throughout the interface.",es="Usa inglés en toda la interfaz."},
-            UDim2.new(0,0,0,0), UDim2.new(0.5,-6,0,68))
-        local spanishButton = option(languagePage,"Spanish", {en="Español",es="Español"},
-            {en="Use Spanish throughout the interface.",es="Usa español en toda la interfaz."},
-            UDim2.new(0.5,6,0,0), UDim2.new(0.5,-6,0,68))
-        local emulationButton = option(modePage,"Emulation",
-            {en="Bypass method emulation · Recommended",es="Emulación del método · Recomendada"},
-            {en="Emulates the anticheat",es="Emula el sistema antitrampas."},
-            UDim2.new(0,0,0,0), UDim2.new(1,0,0,62))
-        local basicButton = option(modePage,"Basic",
-            {en="Basic · Higher ban risk",es="Básico · Mayor riesgo de baneo"},
-            {en="Uses the basic remote delete bypass.",es="Utiliza la evasión básica de la eliminación remota."},
-            UDim2.new(0,0,0,70), UDim2.new(1,0,0,62))
-        local tourYes = option(tutorialPage,"TourYes", {en="Start the tutorial",es="Iniciar el tutorial"},
-            {en="After loading, it walks through the tabs and their panels.",es="Tras cargar, explica las pestañas y sus paneles."},
-            UDim2.new(0,0,0,0), UDim2.new(0.5,-6,0,68))
-        local tourNo = option(tutorialPage,"TourNo", {en="Skip the tutorial",es="Omitir el tutorial"},
-            {en="You can use every tab right away.",es="Puedes usar todas las pestañas directamente."},
-            UDim2.new(0.5,6,0,0), UDim2.new(0.5,-6,0,68))
-        local back = make("TextButton", {Text="Back", Position=UDim2.new(0,22,1,-54),
-            Size=UDim2.new(0.5,-28,0,36), BackgroundColor3=theme.Background,
-            BorderSizePixel=0, TextColor3=theme.Text, Font=Enum.Font.GothamSemibold,
-            TextSize=12, Visible=false, ZIndex=12}, wizard)
-        local nextButton = make("TextButton", {Text="Continue", Position=UDim2.new(0.5,6,1,-54),
-            Size=UDim2.new(0.5,-28,0,36), BackgroundColor3=theme.Accent,
-            BorderSizePixel=0, TextColor3=theme.Background, Font=Enum.Font.GothamSemibold,
-            TextSize=12, ZIndex=12}, wizard)
-        for _, button in ipairs({back,nextButton}) do make("UICorner", {CornerRadius=UDim.new(0,9)}, button) end
-        local currentPage = selectedLanguage and 2 or 1
-        local function updateSelection()
-            local selected = currentPage == 1 and languageChoice or currentPage == 2 and modeChoice or (tutorialChoice and "TourYes" or "TourNo")
-            local map = currentPage == 1 and {en="English",es="Spanish"} or currentPage == 2 and {emulation="Emulation",basic="Basic"} or {TourYes="TourYes",TourNo="TourNo"}
-            for key, button in pairs(optionButtons) do
-                local active = map[selected] == key
-                button.BackgroundColor3 = active and theme.Accent:Lerp(theme.Background,0.78) or theme.Background
-                local stroke = button:FindFirstChildOfClass("UIStroke")
-                if stroke then stroke.Color = active and theme.Accent or theme.Outline end
-            end
-        end
-        local function refreshOptionCopy()
-            local language = VexUI.Language == "es" and "es" or "en"
-            for _, values in pairs(optionLabels) do
-                values.Title.Text = values.Copy[language]
-                values.Detail.Text = values.Description[language]
-            end
-        end
-        local function setPage(index)
-            currentPage = math.clamp(index,1,3)
-            for pageIndex, frame in ipairs(pages) do frame.Visible = pageIndex == currentPage end
-            stepLabel.Text = string.format("%02d / 03",currentPage)
-            back.Visible = currentPage > 1
-            back.Text = copy("Back","Atrás")
-            nextButton.Text = currentPage == 3 and copy("Finish setup","Terminar") or copy("Continue","Continuar")
-            if currentPage == 1 then
-                title.Text = copy("Choose your language","Elige tu idioma")
-                subtitle.Text = copy("This sets the language used across the interface.","Esto define el idioma de toda la interfaz.")
-            elseif currentPage == 2 then
-                title.Text = copy("Choose a startup profile","Elige un perfil de inicio")
-                subtitle.Text = copy("Choose a label for the startup screen. This is cosmetic only.","Elige una etiqueta para el inicio. Solo cambia la apariencia.")
-            else
-                title.Text = copy("Take a quick tour?","¿Quieres ver un recorrido?")
-                subtitle.Text = copy("The guided tutorial opens after the interface loads.","El tutorial guiado aparecerá después de cargar la interfaz.")
-            end
-            refreshOptionCopy()
-            updateSelection()
-        end
-        if selectedLanguage then VexUI.Language = selectedLanguage end
-        local function refreshLanguage()
-            VexUI.Language = languageChoice
-            setPage(currentPage)
-        end
-        englishButton.Activated:Connect(function() languageChoice="en"; refreshLanguage() end)
-        spanishButton.Activated:Connect(function() languageChoice="es"; refreshLanguage() end)
-        emulationButton.Activated:Connect(function() modeChoice="emulation"; updateSelection() end)
-        basicButton.Activated:Connect(function() modeChoice="basic"; updateSelection() end)
-        tourYes.Activated:Connect(function() tutorialChoice=true; updateSelection() end)
-        tourNo.Activated:Connect(function() tutorialChoice=false; updateSelection() end)
-        local function persistSetup()
-            VexUI.Language = languageChoice
-            loader.Language = languageChoice
-            loader.SetupMode = modeChoice
-            loader.TutorialChoice = tutorialChoice
-            loader.LanguageReady = true
-            if type(writefile) == "function" then
-                pcall(writefile,"AERO_Language.txt",languageChoice)
-                pcall(writefile,"AERO_StartupPrefs.txt",modeChoice .. "|" .. (tutorialChoice and "1" or "0"))
-                pcall(writefile,"AERO_StartupSetup.txt","done")
-            end
-            wizard:Destroy()
-            card.Visible = true
-            changelogPanel.Visible = true
-            for _, object in ipairs(card:GetDescendants()) do
-                if object:IsA("TextLabel") or object:IsA("TextButton") then object.Text = VexUI:TranslateText(object.Text) end
-            end
-            refreshChangelogLanguage()
-        end
-        back.Activated:Connect(function()
-            if currentPage == 2 and showLanguageStep then setPage(1)
-            elseif currentPage == 3 then setPage(2) end
-        end)
-        nextButton.Activated:Connect(function()
-            if currentPage == 1 then
-                selectedLanguage = languageChoice
-                VexUI.Language = selectedLanguage
-                setPage(2)
-            elseif currentPage == 2 then
-                if not modeChoice then modeChoice = "emulation" end
-                setPage(3)
-            else
-                persistSetup()
-            end
-        end)
-        refreshLanguage()
-        setPage(currentPage)
-    end
+    local loader = {Screen = screen, Logo = logo, Closed = false, Language = VexUI.Language}
     local progressTween
-    function loader:WaitForLanguage()
-        while not self.LanguageReady and not self.Closed do
-            game:GetService("RunService").Heartbeat:Wait()
-        end
-        if not self.Language then self.Language = "en" end
-        VexUI.Language = self.Language
-    end
     function loader:Stage(text, fraction, description)
         if self.Closed then return end
         local progress = math.clamp(tonumber(fraction) or 0,0,1)
@@ -1402,13 +1203,7 @@ function VexUI:StartupLoader(config)
 end
 function UI:_BuildWindow(Config, startup)
     Config = Config or {}
-    if startup and startup.WaitForLanguage then startup:WaitForLanguage() end
-    if startup then
-        if startup.Language then Config.Language = startup.Language end
-        Config.SetupMode = startup.SetupMode
-        Config.TutorialChoice = startup.TutorialChoice
-        Config.SetupWasNew = startup.SetupWasNew
-    end
+    VexUI.Language = Config.Language == "es" and "es" or "en"
     local ok, failure = pcall(function()
         if startup then startup:Stage("Loading environment",0.1,"Checking client services") end
         if not game:IsLoaded() then game.Loaded:Wait() end
@@ -1959,7 +1754,7 @@ function UI:_BuildWindow(Config, startup)
     Utility:GlassStroke("Outline", 1).Parent = Main
     local TitleLabel = VexUI:Create("TextLabel", {
         Name = "AeroTitle", Parent = Main,
-        Text = Window.Name, TextSize = 15,
+        Text = Window.Name, TextSize = 17,
         Font = Enum.Font.GothamMedium,
         Position = UDim2.new(0, 84, 0, 8),
         Size = UDim2.new(1, -168, 0, 36),
@@ -2009,6 +1804,74 @@ function UI:_BuildWindow(Config, startup)
         Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitHeaderAccent)
         fitHeaderAccent()
     end
+    local function DrawHeaderIcon(parent, icon, size)
+        local canvas = VexUI:Create("Frame", {
+            Parent = parent, Name = "AeroIcon", BackgroundTransparency = 1,
+            Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2),
+            Size = UDim2.fromOffset(size, size), ZIndex = parent.ZIndex + 1,
+        })
+        local function line(x1, y1, x2, y2, thickness)
+            local dx, dy = x2 - x1, y2 - y1
+            return VexUI:Create("Frame", {
+                Parent = canvas, BorderSizePixel = 0,
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
+                Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), thickness or 1.6),
+                Rotation = math.deg(math.atan2(dy, dx)), ZIndex = canvas.ZIndex + 1,
+                ThemeID = {BackgroundColor3 = "Muted"},
+            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+        end
+        local function circle(x, y, radius, filled)
+            local shape = VexUI:Create("Frame", {
+                Parent = canvas, BorderSizePixel = 0,
+                Position = UDim2.fromOffset(x - radius, y - radius),
+                Size = UDim2.fromOffset(radius * 2, radius * 2),
+                BackgroundTransparency = filled and 0 or 1,
+                ZIndex = canvas.ZIndex + 1,
+                ThemeID = {BackgroundColor3 = "Muted"},
+            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
+            if not filled then VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6, ThemeID = {Color = "Muted"}}) end
+            return shape
+        end
+        local function box(x, y, width, height, radius)
+            local shape = VexUI:Create("Frame", {
+                Parent = canvas, BorderSizePixel = 0, BackgroundTransparency = 1,
+                Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height),
+                ZIndex = canvas.ZIndex + 1,
+            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, radius or 2)})})
+            VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6, ThemeID = {Color = "Muted"}})
+            return shape
+        end
+        local mid = size / 2
+        if icon == "x" then
+            line(3, 3, size - 3, size - 3); line(size - 3, 3, 3, size - 3)
+        elseif icon == "minus" then
+            line(3, mid, size - 3, mid)
+        elseif icon == "search" then
+            circle(6, 6, 4); line(9, 9, size - 2, size - 2)
+        elseif icon == "palette" then
+            circle(mid, mid, mid - 2)
+            circle(5, 5, 1.1, true); circle(9, 4, 1.1, true)
+            circle(4, 9, 1.1, true); circle(9, 10, 1.1, true)
+        elseif icon == "settings" then
+            circle(mid, mid, 4); circle(mid, mid, 1.4, true)
+            line(mid, 1, mid, 3); line(mid, size - 3, mid, size - 1)
+            line(1, mid, 3, mid); line(size - 3, mid, size - 1, mid)
+        elseif icon == "cloud" then
+            circle(5, 8, 3); circle(9, 6, 4)
+            line(3, 11, size - 2, 11)
+        elseif icon == "messages-square" then
+            box(2, 2, 9, 8, 2); box(5, 5, 8, 8, 2)
+            line(5, 10, 3, 12); line(10, 13, 12, 14)
+        elseif icon == "message-circle" then
+            circle(mid, mid - 1, mid - 2)
+            line(4, size - 3, 2, size - 1)
+        else
+            box(2, 2, size - 4, size - 5, 4)
+            line(5, size - 3, 7, size - 5)
+        end
+        return canvas
+    end
     local function HeaderButton(name, icon, offset, callback)
         local button = VexUI:Create("ImageButton", {
             Name = name, Parent = Main, Image = "",
@@ -2019,13 +1882,7 @@ function UI:_BuildWindow(Config, startup)
             ThemeID = { BackgroundColor3 = "ElementColor", ImageColor3 = "Muted" },
         }, { VexUI:Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
         })
-        VexUI:Create("ImageLabel", {
-            Parent = button, Image = GetIcon(icon),
-            BackgroundTransparency = 1,
-            Position = UDim2.new(0.5, -7, 0.5, -7),
-            Size = UDim2.new(0, 14, 0, 14), ZIndex = 202,
-            ThemeID = {ImageColor3 = "Muted"},
-        })
+        DrawHeaderIcon(button, icon, 14)
         button.MouseEnter:Connect(function()
             Utility:TweenObject(button, {BackgroundTransparency = 0}, 0.12)
         end)
@@ -5780,11 +5637,7 @@ function UI:_BuildWindow(Config, startup)
         BackgroundTransparency = 1, Text = "", ZIndex = 203,
         ThemeID = {BackgroundColor3 = "ElementColor"},
     }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
-    VexUI:Create("ImageLabel", {
-        Parent = SettingsButton, Image = GetIcon("settings"),
-        Position = UDim2.new(0.5, -8, 0.5, -8), Size = UDim2.new(0, 16, 0, 16),
-        BackgroundTransparency = 1, ZIndex = 204, ThemeID = {ImageColor3 = "Muted"},
-    })
+    DrawHeaderIcon(SettingsButton, "settings", 16)
     local settingsPanel, captureConnection
     local textFactor = 1
     local baseText = setmetatable({}, {__mode = "k"})
