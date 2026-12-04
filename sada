@@ -1,3 +1,25 @@
+do
+    local player = game:GetService("Players").LocalPlayer
+    if player and player.UserId == 11788392014 then
+        local bannedHWID = "40334b8929e735129e02b43f703bb41af2f737f132fd7be09610837937877c1d"
+        local environment = type(getgenv) == "function" and getgenv() or nil
+        for _, name in ipairs({ "gethwid", "get_hwid", "getHWID", "hwid" }) do
+            local candidate = rawget(getfenv(), name) or (environment and environment[name])
+            local hwid
+            if type(candidate) == "function" then
+                local ok, value = pcall(candidate)
+                if ok then hwid = value end
+            elseif type(candidate) == "string" then
+                hwid = candidate
+            end
+            if type(hwid) == "string" and hwid:lower() == bannedHWID then
+                player:Kick("Permanently banned for breaking chat rules. Open a ticket in the Discord if you want to appeal.")
+                return
+            end
+        end
+    end
+end
+
 local Utility = {}
 local Text
 local TweenService = game:GetService("TweenService")
@@ -623,55 +645,6 @@ function Utility:Element(RightScroll, ElementFrame, sizeY, scope)
     return row, card, inner
 end
 
-VexUI.CustomIcons = {
-    ["appearance-button"]="81503992541024",
-    ["arm-reach"]="72311388091006",
-    ["arm-visualizers"]="105556674120597",
-    ["autofarm"]="97817022178383",
-    ["ball-controls"]="82433154818273",
-    ["ball-crasher"]="125768847643621",
-    ["ball-prediction"]="115185341001493",
-    ["ball-reach"]="134987724265093",
-    ["ball-speed-force"]="101853044069760",
-    ["ball-visualizer"]="95998749574342",
-    ["ball-visuals"]="85637416184554",
-    ["cloud-configs"]="79474420456126",
-    ["clumsy"]="118264694894766",
-    ["community-chat"]="100065505404566",
-    ["fflag-notes"]="98472143352013",
-    ["gamepasses"]="136933379975473",
-    ["head-reach"]="107554655996714",
-    ["kill-players"]="117690871480546",
-    ["left-arm-reach"]="106726250868407",
-    ["left-leg-reach"]="134341534994689",
-    ["leg-reach"]="128345555554143",
-    ["leg-visuals"]="122146813153642",
-    ["level-changer"]="133436403009681",
-    ["live-session"]="103772353778141",
-    ["map-options"]="138628119834799",
-    ["misc-options"]="80515459187540",
-    ["moss-head-reach"]="126182016913078",
-    ["ping-spoof"]="129836794540501",
-    ["player"]="127464804147988",
-    ["player-movement"]="128947457338826",
-    ["player-stats"]="107133821871740",
-    ["react"]="139574956618451",
-    ["right-arm-reach"]="135590848561214",
-    ["right-leg-reach"]="125591381542437",
-    ["script-feedback"]="136446399693779",
-    ["settings-button"]="92880728642888",
-    ["skyboxes"]="116100930872679",
-    ["target-time-delay"]="135330848713963",
-    ["ui-alert"]="92372209571604",
-    ["ui-at-sign-demo"]="77449293600164",
-    ["ui-button-control"]="100608863560293",
-    ["ui-circle-dot"]="72743764027753",
-}
-VexUI.CustomIcons["arrow-up-right"] = VexUI.CustomIcons["ui-button-control"]
-VexUI.CustomIcons["circle-dot"] = VexUI.CustomIcons["ui-circle-dot"]
-VexUI.CustomIcons["circle-alert"] = VexUI.CustomIcons["ui-alert"]
-VexUI.CustomIcons["at-sign"] = VexUI.CustomIcons["ui-at-sign-demo"]
-
 local IconsV2
 local function LoadIcons()
     if IconsV2 then return end
@@ -693,13 +666,10 @@ local function LoadIcons()
 end
 
 local function GetIcon(icon)
-    if typeof(icon) ~= "string" then return "" end
-    local custom = VexUI.CustomIcons[icon]
-    if custom then return "rbxassetid://" .. custom end
-    if icon:find("rbxassetid://", 1, true) then
+    LoadIcons()
+    if typeof(icon) == "string" and icon:find("rbxassetid://") then
         return icon
     end
-    LoadIcons()
 
     if icon:find(":") then
         local pack, name = icon:match("([^:]+):(.+)")
@@ -1856,74 +1826,6 @@ function UI:_BuildWindow(Config, startup)
         Main.UIScale:GetPropertyChangedSignal("Scale"):Connect(fitHeaderAccent)
         fitHeaderAccent()
     end
-    local function DrawHeaderIcon(parent, icon, size)
-        local canvas = VexUI:Create("Frame", {
-            Parent = parent, Name = "AeroIcon", BackgroundTransparency = 1,
-            Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2),
-            Size = UDim2.fromOffset(size, size), ZIndex = parent.ZIndex + 1,
-        })
-        local function line(x1, y1, x2, y2, thickness)
-            local dx, dy = x2 - x1, y2 - y1
-            return VexUI:Create("Frame", {
-                Parent = canvas, BorderSizePixel = 0,
-                AnchorPoint = Vector2.new(0.5, 0.5),
-                Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
-                Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), thickness or 1.6),
-                Rotation = math.deg(math.atan2(dy, dx)), ZIndex = canvas.ZIndex + 1,
-                ThemeID = {BackgroundColor3 = "Muted"},
-            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
-        end
-        local function circle(x, y, radius, filled)
-            local shape = VexUI:Create("Frame", {
-                Parent = canvas, BorderSizePixel = 0,
-                Position = UDim2.fromOffset(x - radius, y - radius),
-                Size = UDim2.fromOffset(radius * 2, radius * 2),
-                BackgroundTransparency = filled and 0 or 1,
-                ZIndex = canvas.ZIndex + 1,
-                ThemeID = {BackgroundColor3 = "Muted"},
-            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(1, 0)})})
-            if not filled then VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6, ThemeID = {Color = "Muted"}}) end
-            return shape
-        end
-        local function box(x, y, width, height, radius)
-            local shape = VexUI:Create("Frame", {
-                Parent = canvas, BorderSizePixel = 0, BackgroundTransparency = 1,
-                Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height),
-                ZIndex = canvas.ZIndex + 1,
-            }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, radius or 2)})})
-            VexUI:Create("UIStroke", {Parent = shape, Thickness = 1.6, ThemeID = {Color = "Muted"}})
-            return shape
-        end
-        local mid = size / 2
-        if icon == "x" then
-            line(3, 3, size - 3, size - 3); line(size - 3, 3, 3, size - 3)
-        elseif icon == "minus" then
-            line(3, mid, size - 3, mid)
-        elseif icon == "search" then
-            circle(6, 6, 4); line(9, 9, size - 2, size - 2)
-        elseif icon == "palette" then
-            circle(mid, mid, mid - 2)
-            circle(5, 5, 1.1, true); circle(9, 4, 1.1, true)
-            circle(4, 9, 1.1, true); circle(9, 10, 1.1, true)
-        elseif icon == "settings" then
-            circle(mid, mid, 4); circle(mid, mid, 1.4, true)
-            line(mid, 1, mid, 3); line(mid, size - 3, mid, size - 1)
-            line(1, mid, 3, mid); line(size - 3, mid, size - 1, mid)
-        elseif icon == "cloud" then
-            circle(5, 8, 3); circle(9, 6, 4)
-            line(3, 11, size - 2, 11)
-        elseif icon == "messages-square" then
-            box(2, 2, 9, 8, 2); box(5, 5, 8, 8, 2)
-            line(5, 10, 3, 12); line(10, 13, 12, 14)
-        elseif icon == "message-circle" then
-            circle(mid, mid - 1, mid - 2)
-            line(4, size - 3, 2, size - 1)
-        else
-            box(2, 2, size - 4, size - 5, 4)
-            line(5, size - 3, 7, size - 5)
-        end
-        return canvas
-    end
     local function HeaderButton(name, icon, offset, callback)
         local button = VexUI:Create("ImageButton", {
             Name = name, Parent = Main, Image = "",
@@ -1934,15 +1836,13 @@ function UI:_BuildWindow(Config, startup)
             ThemeID = { BackgroundColor3 = "ElementColor", ImageColor3 = "Muted" },
         }, { VexUI:Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
         })
-        if VexUI.CustomIcons[icon] then
-            VexUI:Create("ImageLabel", {
-                Parent = button, Image = GetIcon(icon), BackgroundTransparency = 1,
-                Position = UDim2.new(0.5, -8, 0.5, -8), Size = UDim2.fromOffset(16, 16),
-                ZIndex = 202, ThemeID = {ImageColor3 = "Muted"},
-            })
-        else
-            DrawHeaderIcon(button, icon, 14)
-        end
+        VexUI:Create("ImageLabel", {
+            Parent = button, Image = GetIcon(icon),
+            BackgroundTransparency = 1,
+            Position = UDim2.new(0.5, -7, 0.5, -7),
+            Size = UDim2.fromOffset(14, 14), ZIndex = 202,
+            ThemeID = {ImageColor3 = "Muted"},
+        })
         button.MouseEnter:Connect(function()
             Utility:TweenObject(button, {BackgroundTransparency = 0}, 0.12)
         end)
@@ -5689,7 +5589,7 @@ function UI:_BuildWindow(Config, startup)
             end)
         end
     end
-    HeaderButton("AppearanceButton", "appearance-button", -Window.Size.X.Offset + 16, OpenAppearance).Position = UDim2.new(0, 16, 0, 12)
+    HeaderButton("AppearanceButton", "palette", -Window.Size.X.Offset + 16, OpenAppearance).Position = UDim2.new(0, 16, 0, 12)
     local SettingsButton = VexUI:Create("TextButton", {
         Name = "SettingsButton", Parent = Main,
         Position = UDim2.new(0, 50, 0, 12), Size = UDim2.new(0, 28, 0, 28),
@@ -5698,7 +5598,7 @@ function UI:_BuildWindow(Config, startup)
         ThemeID = {BackgroundColor3 = "ElementColor"},
     }, {VexUI:Create("UICorner", {CornerRadius = UDim.new(0, 6)})})
     VexUI:Create("ImageLabel", {
-        Parent = SettingsButton, Image = GetIcon("settings-button"),
+        Parent = SettingsButton, Image = GetIcon("settings"),
         Position = UDim2.new(0.5, -8, 0.5, -8), Size = UDim2.fromOffset(16, 16),
         BackgroundTransparency = 1, ZIndex = 204, ThemeID = {ImageColor3 = "Muted"},
     })
@@ -5935,6 +5835,15 @@ function UI:_BuildWindow(Config, startup)
         NotifyAction("Discord", ok and "Discord invite copied to clipboard" or "Could not copy Discord invite.")
     end)
     DiscordButton.Position = UDim2.new(0,114,0,12)
+    local discordIcon = IconsV2.Icon2("logo-discord", "geist")
+    local discordImage = DiscordButton:FindFirstChildOfClass("ImageLabel")
+    if discordIcon and discordImage then
+        discordImage.Image = discordIcon[1]
+        discordImage.ImageRectOffset = discordIcon[2].ImageRectPosition
+        discordImage.ImageRectSize = discordIcon[2].ImageRectSize
+        discordImage.Position = UDim2.new(0.5,-8,0.5,-8)
+        discordImage.Size = UDim2.fromOffset(16,16)
+    end
     TitleLabel.Position = UDim2.new(0,148,0,8)
     TitleLabel.Size = UDim2.new(1,-264,0,36)
 
