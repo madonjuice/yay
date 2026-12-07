@@ -651,7 +651,7 @@ local function LoadIcons()
     local finished, success, result = false, false, nil
     task.spawn(function()
         success, result = pcall(function()
-            return loadstring(game:HttpGetAsync("https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua"))()
+            return loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua"))()
         end)
         finished = true
     end)
